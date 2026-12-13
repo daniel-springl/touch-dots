@@ -22,6 +22,19 @@ const BUTTONS = [
     [Clutter.ModifierType.BUTTON3_MASK, 'mouse-middle'],
 ];
 
+// Přepočet polohy z dotykové plochy (0..1) na otočený displej.
+// Index je transformace monitoru z mutteru: 0, 90, 180, 270 a totéž zrcadlené.
+const TRANSFORMS = [
+    (u, v) => [u, v],
+    (u, v) => [1 - v, u],
+    (u, v) => [1 - u, 1 - v],
+    (u, v) => [v, 1 - u],
+    (u, v) => [1 - u, v],
+    (u, v) => [v, u],
+    (u, v) => [u, 1 - v],
+    (u, v) => [1 - v, 1 - u],
+];
+
 const DotsToggle = GObject.registerClass(
 class DotsToggle extends QuickToggle {
     constructor(settings) {
@@ -59,6 +72,15 @@ export default class TouchDots extends Extension {
         this._mouseActiveAt = 0;
         this._touchAt = 0;
 
+        // Poloha a otočení vestavěného displeje, na který patří dotyky.
+        this._builtin = null;
+        this._displayCancel = new Gio.Cancellable();
+        this._monitorsId = Main.layoutManager.connect('monitors-changed', () => {
+            this._clearTouches();
+            this._readDisplay();
+        });
+        this._readDisplay();
+
         this._indicator = new DotsIndicator(this._settings);
         Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
 
@@ -79,10 +101,36 @@ export default class TouchDots extends Extension {
 
     disable() {
         this._settings.disconnect(this._settingsId);
+        Main.layoutManager.disconnect(this._monitorsId);
+        this._displayCancel.cancel();
+        this._displayCancel = this._builtin = null;
         this._stop();
         this._indicator.quickSettingsItems.forEach(item => item.destroy());
         this._indicator.destroy();
         this._indicator = this._settings = this._touches = this._fading = null;
+    }
+
+    // Otočení displeje Shell rozšířením nenabízí, zjišťuje se přes D-Bus mutteru.
+    _readDisplay() {
+        const name = 'org.gnome.Mutter.DisplayConfig';
+        const cancel = this._displayCancel;
+        Gio.DBus.session.call(name, '/org/gnome/Mutter/DisplayConfig', name,
+            'GetCurrentState', null, null, Gio.DBusCallFlags.NONE, -1, cancel,
+            (bus, result) => {
+                try {
+                    const [, monitors, logical] = bus.call_finish(result).recursiveUnpack();
+                    if (cancel.is_cancelled())
+                        return;
+                    const connector = monitors.find(([, , props]) => props['is-builtin'])?.[0][0];
+                    const found = logical.find(l => l[5].some(([c]) => c === connector));
+                    this._builtin = found
+                        ? {x: found[0], y: found[1], transform: found[3]}
+                        : null;
+                } catch (e) {
+                    if (!cancel.is_cancelled())
+                        logError(e, 'Touch Dots');
+                }
+            });
     }
 
     // Vzhled a chování podle nastavení (okno předvoleb rozšíření).
@@ -224,8 +272,13 @@ export default class TouchDots extends Extension {
             this._hideTouch(slot);
             return;
         }
-        const m = Main.layoutManager.primaryMonitor;
-        this._showTouch(slot, m.x + Number(x) * m.width, m.y + Number(y) * m.height);
+        // Bez vestavěného displeje se použije primární monitor bez otočení.
+        const builtin = this._builtin;
+        const m = Main.layoutManager.monitors.find(
+            monitor => monitor.x === builtin?.x && monitor.y === builtin?.y) ??
+            Main.layoutManager.primaryMonitor;
+        const [u, v] = TRANSFORMS[builtin?.transform ?? 0](Number(x), Number(y));
+        this._showTouch(slot, m.x + u * m.width, m.y + v * m.height);
     }
 
     _place(dot, size, x, y) {

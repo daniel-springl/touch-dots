@@ -9,6 +9,7 @@ A GNOME Shell extension that shows where you touch and click. Handy for screen r
 - A different colour for left, right and middle mouse button
 - Configurable fill and border colours (with transparency), radius, border width and hide delay
 - On/off toggle in the system menu
+- Follows screen rotation
 - English and Czech
 
 ## Requirements
@@ -49,8 +50,7 @@ The extension does not store or send any data.
 
 ## Known limitations
 
-- Screen rotation is not handled; coordinates assume the default orientation.
-- Touches are mapped to the primary monitor.
+- Touches are mapped to the built-in display; external touchscreens are not supported.
 - If the touchscreen is disconnected, turn Touch Dots off and on again in the system menu.
 
 ## Troubleshooting
