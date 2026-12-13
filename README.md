@@ -15,7 +15,7 @@ A GNOME Shell extension that shows where you touch and click. Handy for screen r
 
 - GNOME Shell 51 on Wayland
 - A touchscreen
-- `python3`, `glib-compile-schemas` and `msgfmt` (on Fedora: `sudo dnf install python3 glib2-devel gettext`)
+- `python3`, `glib-compile-schemas` and `msgfmt` (on Fedora: `sudo dnf install python3 glib2 gettext`)
 
 Tested on a Dell Latitude 7320 Detachable with Fedora.
 
