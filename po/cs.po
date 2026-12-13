@@ -1,5 +1,11 @@
 msgid ""
 msgstr ""
+"Project-Id-Version: touch-dots\n"
+"PO-Revision-Date: 2026-12-13 00:00+0100\n"
+"Last-Translator: Daniel Špringl\n"
+"Language-Team: Czech\n"
+"MIME-Version: 1.0\n"
+"Content-Transfer-Encoding: 8bit\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: cs\n"
 
