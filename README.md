@@ -51,6 +51,7 @@ The extension does not store or send any data.
 
 - Screen rotation is not handled; coordinates assume the default orientation.
 - Touches are mapped to the primary monitor.
+- If the touchscreen is disconnected, turn Touch Dots off and on again in the system menu.
 
 ## Troubleshooting
 
