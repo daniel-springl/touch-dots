@@ -11,19 +11,19 @@ import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/ex
 import {QuickToggle, SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
 const POLL_MS = 16;
-// Po puštění prstu se chvíli ignoruje změna polohy kurzoru vyvolaná dotykem.
+// Pointer moves caused by a touch are ignored for a moment after lifting the finger.
 const TOUCH_GRACE_US = 300000;
 
-// Na Waylandu mutter hlásí pravé tlačítko jako BUTTON2 a prostřední
-// jako BUTTON3 (v masce stavu), proto je pořadí takové.
+// On Wayland mutter reports the right button as BUTTON2 and the middle one
+// as BUTTON3 (in the state mask), hence this order.
 const BUTTONS = [
     [Clutter.ModifierType.BUTTON1_MASK, 'mouse-left'],
     [Clutter.ModifierType.BUTTON2_MASK, 'mouse-right'],
     [Clutter.ModifierType.BUTTON3_MASK, 'mouse-middle'],
 ];
 
-// Přepočet polohy z dotykové plochy (0..1) na otočený displej.
-// Index je transformace monitoru z mutteru: 0, 90, 180, 270 a totéž zrcadlené.
+// Maps a position on the touch panel (0..1) to the rotated display.
+// The index is the mutter monitor transform: 0, 90, 180, 270 and the flipped ones.
 const TRANSFORMS = [
     (u, v) => [u, v],
     (u, v) => [1 - v, u],
@@ -51,7 +51,7 @@ const DotsIndicator = GObject.registerClass(
 class DotsIndicator extends SystemIndicator {
     constructor(settings) {
         super();
-        // Malá ikona v horní liště, dokud jsou kroužky zapnuté.
+        // Small icon in the top bar while the dots are on.
         this._indicator = this._addIndicator();
         this._indicator.iconName = 'input-touchpad-symbolic';
 
@@ -72,7 +72,7 @@ export default class TouchDots extends Extension {
         this._mouseActiveAt = 0;
         this._touchAt = 0;
 
-        // Poloha a otočení vestavěného displeje, na který patří dotyky.
+        // Position and rotation of the built-in display, which receives the touches.
         this._builtin = null;
         this._displayCancel = new Gio.Cancellable();
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => {
@@ -91,7 +91,7 @@ export default class TouchDots extends Extension {
                 return;
             }
             this._loadConfig();
-            // Kroužky se s novým vzhledem vytvoří znovu.
+            // Dots are recreated with the new look.
             this._mouse?.destroy();
             this._mouse = null;
             this._clearTouches();
@@ -110,7 +110,7 @@ export default class TouchDots extends Extension {
         this._indicator = this._settings = this._touches = this._fading = null;
     }
 
-    // Otočení displeje Shell rozšířením nenabízí, zjišťuje se přes D-Bus mutteru.
+    // The Shell does not expose display rotation to extensions; ask mutter over D-Bus.
     _readDisplay() {
         const name = 'org.gnome.Mutter.DisplayConfig';
         const cancel = this._displayCancel;
@@ -133,7 +133,7 @@ export default class TouchDots extends Extension {
             });
     }
 
-    // Vzhled a chování podle nastavení (okno předvoleb rozšíření).
+    // Look and behaviour from the settings (extension preferences window).
     _loadConfig() {
         const s = this._settings;
         const border = s.get_int('border-width');
@@ -153,7 +153,7 @@ export default class TouchDots extends Extension {
         this._mouseHideUs = s.get_double('mouse-hide-seconds') * GLib.USEC_PER_SEC;
     }
 
-    // Zapnuto / vypnuto přepínačem: čtečka dotyku a časovač běží jen zapnuté.
+    // On / off toggle: the touch reader and the timer run only when on.
     _apply() {
         if (this._settings.get_boolean('enabled'))
             this._start();
@@ -164,7 +164,7 @@ export default class TouchDots extends Extension {
     _start() {
         if (this._poll)
             return;
-        // Dotyky chodí z /dev/input (Wayland je klientským oknům nepředává Shellu).
+        // Touches come from /dev/input (on Wayland the Shell does not see those sent to client windows).
         this._cancel = new Gio.Cancellable();
         this._proc = Gio.Subprocess.new(
             ['/usr/bin/python3', `${this.path}/reader.py`],
@@ -174,7 +174,7 @@ export default class TouchDots extends Extension {
         });
         this._read(this._stream, this._cancel);
 
-        // Myš: poloha a tlačítka se zjišťují dotazem, funguje nad všemi okny.
+        // Mouse: position and buttons are polled, which works over all windows.
         this._poll = GLib.timeout_add(GLib.PRIORITY_DEFAULT, POLL_MS, () => {
             this._tickMouse();
             return GLib.SOURCE_CONTINUE;
@@ -193,7 +193,7 @@ export default class TouchDots extends Extension {
         this._mouse?.destroy();
         this._mouse = null;
         this._clearTouches();
-        // Nejdřív vyprázdnit, aby onStopped nerušil kroužek podruhé.
+        // Clear first so that onStopped does not destroy a dot twice.
         const fading = [...this._fading ?? []];
         this._fading?.clear();
         fading.forEach(dot => dot.destroy());
@@ -204,7 +204,7 @@ export default class TouchDots extends Extension {
         this._touches?.clear();
     }
 
-    // --- Myš: jeden kroužek, který sleduje kurzor ---
+    // --- Mouse: a single dot following the pointer ---
 
     _tickMouse() {
         const [x, y, mods] = global.get_pointer();
@@ -212,8 +212,8 @@ export default class TouchDots extends Extension {
         this._lastPointer = [x, y];
         const pressed = BUTTONS.find(([mask]) => mods & mask);
 
-        // Kroužek je vidět jen chvíli po pohybu nebo stisku myši.
-        // Dotyk ho schová; vrátí se, až s myší pohneš.
+        // The dot is visible only for a while after the mouse moves or is pressed.
+        // A touch hides it until the mouse moves again.
         const now = GLib.get_monotonic_time();
         const touching = this._touches.size > 0 || now - this._touchAt < TOUCH_GRACE_US;
         if (pressed || (moved && !touching))
@@ -221,7 +221,7 @@ export default class TouchDots extends Extension {
         else if (touching)
             this._mouseActiveAt = 0;
 
-        // Doba 0 znamená neschovávat po nečinnosti (po dotyku se schová vždy).
+        // 0 means never hide when idle (a touch still hides it).
         const idle = this._mouseHideUs > 0 && now - this._mouseActiveAt > this._mouseHideUs;
         if (!pressed && (!this._mouseActiveAt || idle)) {
             this._mouse?.hide();
@@ -238,7 +238,7 @@ export default class TouchDots extends Extension {
         this._place(this._mouse, look.size, x, y);
     }
 
-    // --- Dotyk: kroužek pod každým prstem ---
+    // --- Touch: a dot under every finger ---
 
     _read(stream, cancel) {
         stream.read_line_async(GLib.PRIORITY_DEFAULT, cancel, (source, result) => {
@@ -253,7 +253,7 @@ export default class TouchDots extends Extension {
             if (line === null) {
                 if (!cancel.is_cancelled()) {
                     console.warn('Touch Dots: touch reader exited (missing udev rule?)');
-                    // Jinak by kroužek pod prstem zůstal viset.
+                    // Otherwise the dot under a finger would stay on screen.
                     this._clearTouches();
                 }
                 return;
@@ -272,7 +272,7 @@ export default class TouchDots extends Extension {
             this._hideTouch(slot);
             return;
         }
-        // Bez vestavěného displeje se použije primární monitor bez otočení.
+        // Without a built-in display use the primary monitor, unrotated.
         const builtin = this._builtin;
         const m = Main.layoutManager.monitors.find(
             monitor => monitor.x === builtin?.x && monitor.y === builtin?.y) ??

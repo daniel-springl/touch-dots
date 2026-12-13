@@ -20,8 +20,8 @@ function colorButton(settings, key, tooltip) {
     };
     load();
     button.connect('notify::rgba', () => {
-        // Porovnávat barvy, ne text: stejnou barvu lze zapsat víc způsoby
-        // a po obnovení výchozích hodnot by se jinak hned zapsala znovu.
+        // Compare colours, not text: one colour can be written in several ways,
+        // and after a reset it would otherwise be stored again right away.
         const stored = new Gdk.RGBA();
         if (!stored.parse(settings.get_string(key)) || !stored.equal(button.rgba))
             settings.set_string(key, button.rgba.to_string());

@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Daniel Špringl
-# Nainstaluje Touch Dots z tohoto repozitáře.
+# Installs Touch Dots from this repository.
 set -e
 cd "$(dirname "$(readlink -f "$0")")"
 d=~/.local/share/gnome-shell/extensions/touch-dots@danielspringl.cz
@@ -15,7 +15,7 @@ cp metadata.json extension.js prefs.js reader.py "$d/"
 cp schemas/*.gschema.xml "$d/schemas/"
 glib-compile-schemas "$d/schemas"
 
-# Překlady: po/<jazyk>.po -> locale/<jazyk>/LC_MESSAGES/touch-dots.mo
+# Translations: po/<lang>.po -> locale/<lang>/LC_MESSAGES/touch-dots.mo
 for po in po/*.po; do
     lang=$(basename "$po" .po)
     mkdir -p "$d/locale/$lang/LC_MESSAGES"
