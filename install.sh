@@ -9,6 +9,13 @@ cp metadata.json extension.js prefs.js reader.py "$d/"
 cp schemas/*.gschema.xml "$d/schemas/"
 glib-compile-schemas "$d/schemas"
 
+# Překlady: po/<jazyk>.po -> locale/<jazyk>/LC_MESSAGES/touch-dots.mo
+for po in po/*.po; do
+    lang=$(basename "$po" .po)
+    mkdir -p "$d/locale/$lang/LC_MESSAGES"
+    msgfmt --check -o "$d/locale/$lang/LC_MESSAGES/touch-dots.mo" "$po"
+done
+
 rule=/etc/udev/rules.d/70-touch-dots.rules
 if ! cmp -s 70-touch-dots.rules "$rule"; then
     sudo install -m 644 70-touch-dots.rules "$rule"

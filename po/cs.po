@@ -1,0 +1,49 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: cs\n"
+
+msgid "Colours"
+msgstr "Barvy"
+
+msgid "Fill and border, including transparency"
+msgstr "Výplň a okraj včetně průhlednosti"
+
+msgid "Touch"
+msgstr "Dotyk"
+
+msgid "Idle pointer"
+msgstr "Myš v klidu"
+
+msgid "Left button"
+msgstr "Levé tlačítko"
+
+msgid "Right button"
+msgstr "Pravé tlačítko"
+
+msgid "Middle button"
+msgstr "Prostřední tlačítko"
+
+msgid "Fill"
+msgstr "Výplň"
+
+msgid "Border"
+msgstr "Okraj"
+
+msgid "Size and behaviour"
+msgstr "Velikost a chování"
+
+msgid "Touch radius (px)"
+msgstr "Poloměr dotyku (px)"
+
+msgid "Pointer radius (px)"
+msgstr "Poloměr myši (px)"
+
+msgid "Border width (px)"
+msgstr "Šířka okraje (px)"
+
+msgid "Hide idle pointer after (s, 0 = never)"
+msgstr "Schovat myš v klidu po (s, 0 = nikdy)"
+
+msgid "Reset to defaults"
+msgstr "Obnovit výchozí"
