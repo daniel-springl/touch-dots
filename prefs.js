@@ -20,9 +20,11 @@ function colorButton(settings, key, tooltip) {
     };
     load();
     button.connect('notify::rgba', () => {
-        const value = button.rgba.to_string();
-        if (value !== settings.get_string(key))
-            settings.set_string(key, value);
+        // Porovnávat barvy, ne text: stejnou barvu lze zapsat víc způsoby
+        // a po obnovení výchozích hodnot by se jinak hned zapsala znovu.
+        const stored = new Gdk.RGBA();
+        if (!stored.parse(settings.get_string(key)) || !stored.equal(button.rgba))
+            settings.set_string(key, button.rgba.to_string());
     });
     const id = settings.connect(`changed::${key}`, load);
     button.connect('destroy', () => settings.disconnect(id));

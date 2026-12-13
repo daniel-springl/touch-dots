@@ -72,8 +72,7 @@ export default class TouchDots extends Extension {
             // Kroužky se s novým vzhledem vytvoří znovu.
             this._mouse?.destroy();
             this._mouse = null;
-            this._touches.forEach(dot => dot.destroy());
-            this._touches.clear();
+            this._clearTouches();
         });
         this._apply();
     }
@@ -145,10 +144,16 @@ export default class TouchDots extends Extension {
 
         this._mouse?.destroy();
         this._mouse = null;
+        this._clearTouches();
+        // Nejdřív vyprázdnit, aby onStopped nerušil kroužek podruhé.
+        const fading = [...this._fading ?? []];
+        this._fading?.clear();
+        fading.forEach(dot => dot.destroy());
+    }
+
+    _clearTouches() {
         this._touches?.forEach(dot => dot.destroy());
         this._touches?.clear();
-        this._fading?.forEach(dot => dot.destroy());
-        this._fading?.clear();
     }
 
     // --- Myš: jeden kroužek, který sleduje kurzor ---
@@ -198,8 +203,11 @@ export default class TouchDots extends Extension {
                 return;
             }
             if (line === null) {
-                if (!cancel.is_cancelled())
-                    console.warn('Touch Dots: čtečka dotyku skončila (chybí udev pravidlo?)');
+                if (!cancel.is_cancelled()) {
+                    console.warn('Touch Dots: touch reader exited (missing udev rule?)');
+                    // Jinak by kroužek pod prstem zůstal viset.
+                    this._clearTouches();
+                }
                 return;
             }
             if (cancel.is_cancelled())
@@ -247,8 +255,8 @@ export default class TouchDots extends Extension {
             duration: 350,
             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
             onStopped: () => {
-                this._fading?.delete(dot);
-                dot.destroy();
+                if (this._fading?.delete(dot))
+                    dot.destroy();
             },
         });
     }

@@ -6,6 +6,10 @@ set -e
 cd "$(dirname "$(readlink -f "$0")")"
 d=~/.local/share/gnome-shell/extensions/touch-dots@danielspringl.cz
 
+for cmd in python3 glib-compile-schemas msgfmt; do
+    command -v "$cmd" >/dev/null || { echo "Missing command: $cmd (see README.md)" >&2; exit 1; }
+done
+
 mkdir -p "$d/schemas"
 cp metadata.json extension.js prefs.js reader.py "$d/"
 cp schemas/*.gschema.xml "$d/schemas/"
@@ -25,4 +29,4 @@ if ! cmp -s 70-touch-dots.rules "$rule"; then
     sudo udevadm trigger --subsystem-match=input
 fi
 
-echo "Hotovo. Odhlas se, přihlas a spusť: gnome-extensions enable touch-dots@danielspringl.cz"
+echo "Done. Log out, log back in and run: gnome-extensions enable touch-dots@danielspringl.cz"
