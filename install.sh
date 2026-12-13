@@ -5,7 +5,7 @@ cd "$(dirname "$(readlink -f "$0")")"
 d=~/.local/share/gnome-shell/extensions/touch-dots@local
 
 mkdir -p "$d/schemas"
-cp metadata.json extension.js reader.py "$d/"
+cp metadata.json extension.js prefs.js reader.py "$d/"
 cp schemas/*.gschema.xml "$d/schemas/"
 glib-compile-schemas "$d/schemas"
 

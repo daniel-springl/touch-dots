@@ -7,5 +7,65 @@
       <summary>Show touch and click dots</summary>
       <description>Switched from the quick settings (system menu) toggle.</description>
     </key>
+    <key name="touch-fill" type="s">
+      <default>'rgba(255, 190, 0, 0.45)'</default>
+      <summary>Touch: fill colour</summary>
+    </key>
+    <key name="touch-border" type="s">
+      <default>'rgba(255, 140, 0, 0.9)'</default>
+      <summary>Touch: border colour</summary>
+    </key>
+    <key name="mouse-idle-fill" type="s">
+      <default>'rgba(255, 255, 255, 0.1)'</default>
+      <summary>Idle pointer: fill colour</summary>
+    </key>
+    <key name="mouse-idle-border" type="s">
+      <default>'rgba(255, 255, 255, 0.55)'</default>
+      <summary>Idle pointer: border colour</summary>
+    </key>
+    <key name="mouse-left-fill" type="s">
+      <default>'rgba(255, 190, 0, 0.55)'</default>
+      <summary>Left button: fill colour</summary>
+    </key>
+    <key name="mouse-left-border" type="s">
+      <default>'rgba(255, 140, 0, 0.9)'</default>
+      <summary>Left button: border colour</summary>
+    </key>
+    <key name="mouse-right-fill" type="s">
+      <default>'rgba(60, 160, 255, 0.55)'</default>
+      <summary>Right button: fill colour</summary>
+    </key>
+    <key name="mouse-right-border" type="s">
+      <default>'rgba(20, 110, 230, 0.9)'</default>
+      <summary>Right button: border colour</summary>
+    </key>
+    <key name="mouse-middle-fill" type="s">
+      <default>'rgba(90, 210, 110, 0.55)'</default>
+      <summary>Middle button: fill colour</summary>
+    </key>
+    <key name="mouse-middle-border" type="s">
+      <default>'rgba(40, 160, 70, 0.9)'</default>
+      <summary>Middle button: border colour</summary>
+    </key>
+    <key name="touch-radius" type="i">
+      <range min="5" max="200"/>
+      <default>35</default>
+      <summary>Radius of the touch dot in pixels</summary>
+    </key>
+    <key name="mouse-radius" type="i">
+      <range min="5" max="200"/>
+      <default>18</default>
+      <summary>Radius of the pointer dot in pixels</summary>
+    </key>
+    <key name="border-width" type="i">
+      <range min="0" max="20"/>
+      <default>4</default>
+      <summary>Border width in pixels</summary>
+    </key>
+    <key name="mouse-hide-seconds" type="d">
+      <range min="0" max="60"/>
+      <default>2.0</default>
+      <summary>Hide the idle pointer dot after this many seconds, 0 = never</summary>
+    </key>
   </schema>
 </schemalist>

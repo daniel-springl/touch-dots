@@ -7,29 +7,16 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {QuickToggle, SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
-// Průměr kroužku v pixelech: prst je větší, myš menší.
-const TOUCH_SIZE = 70;
-const MOUSE_SIZE = 36;
 const POLL_MS = 16;
-// Kroužek myši zmizí po této době bez pohybu (mikrosekundy).
-const MOUSE_HIDE_US = 2 * GLib.USEC_PER_SEC;
 // Po puštění prstu se chvíli ignoruje změna polohy kurzoru vyvolaná dotykem.
 const TOUCH_GRACE_US = 300000;
 
-const style = (size, fill, fillAlpha, edge, edgeAlpha = 0.9, border = 4) =>
-    `background-color: rgba(${fill}, ${fillAlpha});
-     border: ${border}px solid rgba(${edge}, ${edgeAlpha}); border-radius: ${size}px;`;
-
-const TOUCH_STYLE = style(TOUCH_SIZE, '255, 190, 0', 0.45, '255, 140, 0');
-
-// Myš v klidu: jen jemný bílý kroužek kolem kurzoru.
-const MOUSE_IDLE = style(MOUSE_SIZE, '255, 255, 255', 0.10, '255, 255, 255', 0.55, 3);
-// Myš při stisku. Na Waylandu mutter hlásí pravé tlačítko jako BUTTON2
-// a prostřední jako BUTTON3 (v masce stavu), proto je pořadí takové.
-const MOUSE_PRESSED = [
-    [Clutter.ModifierType.BUTTON1_MASK, style(MOUSE_SIZE, '255, 190, 0', 0.55, '255, 140, 0')],
-    [Clutter.ModifierType.BUTTON2_MASK, style(MOUSE_SIZE, '60, 160, 255', 0.55, '20, 110, 230')],
-    [Clutter.ModifierType.BUTTON3_MASK, style(MOUSE_SIZE, '90, 210, 110', 0.55, '40, 160, 70')],
+// Na Waylandu mutter hlásí pravé tlačítko jako BUTTON2 a prostřední
+// jako BUTTON3 (v masce stavu), proto je pořadí takové.
+const BUTTONS = [
+    [Clutter.ModifierType.BUTTON1_MASK, 'mouse-left'],
+    [Clutter.ModifierType.BUTTON2_MASK, 'mouse-right'],
+    [Clutter.ModifierType.BUTTON3_MASK, 'mouse-middle'],
 ];
 
 const DotsToggle = GObject.registerClass(
@@ -72,7 +59,19 @@ export default class TouchDots extends Extension {
         this._indicator = new DotsIndicator(this._settings);
         Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
 
-        this._settingsId = this._settings.connect('changed::enabled', () => this._apply());
+        this._loadConfig();
+        this._settingsId = this._settings.connect('changed', (_settings, key) => {
+            if (key === 'enabled') {
+                this._apply();
+                return;
+            }
+            this._loadConfig();
+            // Kroužky se s novým vzhledem vytvoří znovu.
+            this._mouse?.destroy();
+            this._mouse = null;
+            this._touches.forEach(dot => dot.destroy());
+            this._touches.clear();
+        });
         this._apply();
     }
 
@@ -82,6 +81,26 @@ export default class TouchDots extends Extension {
         this._indicator.quickSettingsItems.forEach(item => item.destroy());
         this._indicator.destroy();
         this._indicator = this._settings = this._touches = this._fading = null;
+    }
+
+    // Vzhled a chování podle nastavení (okno předvoleb rozšíření).
+    _loadConfig() {
+        const s = this._settings;
+        const border = s.get_int('border-width');
+        const make = (name, size, width) => ({
+            size,
+            style: `background-color: ${s.get_string(`${name}-fill`)};
+                border: ${width}px solid ${s.get_string(`${name}-border`)};
+                border-radius: ${size}px;`,
+        });
+        const touchSize = 2 * s.get_int('touch-radius');
+        const mouseSize = 2 * s.get_int('mouse-radius');
+        this._looks = {
+            'touch': make('touch', touchSize, border),
+            'mouse-idle': make('mouse-idle', mouseSize, Math.max(border - 1, 0)),
+        };
+        BUTTONS.forEach(([, name]) => (this._looks[name] = make(name, mouseSize, border)));
+        this._mouseHideUs = s.get_double('mouse-hide-seconds') * GLib.USEC_PER_SEC;
     }
 
     // Zapnuto / vypnuto přepínačem: čtečka dotyku a časovač běží jen zapnuté.
@@ -135,7 +154,7 @@ export default class TouchDots extends Extension {
         const [x, y, mods] = global.get_pointer();
         const moved = x !== this._lastPointer[0] || y !== this._lastPointer[1];
         this._lastPointer = [x, y];
-        const pressed = MOUSE_PRESSED.find(([mask]) => mods & mask);
+        const pressed = BUTTONS.find(([mask]) => mods & mask);
 
         // Kroužek je vidět jen chvíli po pohybu nebo stisku myši.
         // Dotyk ho schová; vrátí se, až s myší pohneš.
@@ -146,17 +165,21 @@ export default class TouchDots extends Extension {
         else if (touching)
             this._mouseActiveAt = 0;
 
-        if (!pressed && (!this._mouseActiveAt || now - this._mouseActiveAt > MOUSE_HIDE_US)) {
+        // Doba 0 znamená neschovávat po nečinnosti (po dotyku se schová vždy).
+        const idle = this._mouseHideUs > 0 && now - this._mouseActiveAt > this._mouseHideUs;
+        if (!pressed && (!this._mouseActiveAt || idle)) {
             this._mouse?.hide();
             return;
         }
+        const look = this._looks[pressed ? pressed[1] : 'mouse-idle'];
         if (!this._mouse) {
-            this._mouse = new St.Widget({width: MOUSE_SIZE, height: MOUSE_SIZE});
+            this._mouse = new St.Widget();
             Main.layoutManager.uiGroup.add_child(this._mouse);
         }
         this._mouse.show();
-        this._mouse.set_style(pressed ? pressed[1] : MOUSE_IDLE);
-        this._place(this._mouse, MOUSE_SIZE, x, y);
+        this._mouse.set_style(look.style);
+        this._mouse.set_size(look.size, look.size);
+        this._place(this._mouse, look.size, x, y);
     }
 
     // --- Dotyk: kroužek pod každým prstem ---
@@ -202,11 +225,12 @@ export default class TouchDots extends Extension {
     _showTouch(slot, x, y) {
         let dot = this._touches.get(slot);
         if (!dot) {
-            dot = new St.Widget({style: TOUCH_STYLE, width: TOUCH_SIZE, height: TOUCH_SIZE});
+            const {style, size} = this._looks.touch;
+            dot = new St.Widget({style, width: size, height: size});
             Main.layoutManager.uiGroup.add_child(dot);
             this._touches.set(slot, dot);
         }
-        this._place(dot, TOUCH_SIZE, x, y);
+        this._place(dot, this._looks.touch.size, x, y);
     }
 
     _hideTouch(slot) {
