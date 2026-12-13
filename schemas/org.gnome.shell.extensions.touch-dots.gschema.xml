@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.touch-dots"
+          path="/org/gnome/shell/extensions/touch-dots/">
+    <key name="enabled" type="b">
+      <default>true</default>
+      <summary>Show touch and click dots</summary>
+      <description>Switched from the quick settings (system menu) toggle.</description>
+    </key>
+  </schema>
+</schemalist>

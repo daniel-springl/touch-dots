@@ -1,0 +1,7 @@
+{
+  "uuid": "touch-dots@local",
+  "name": "Touch Dots",
+  "description": "Shows a circle under every finger on the touchscreen and at the pointer when a mouse button is pressed. Toggle it in the system menu.",
+  "shell-version": ["51"],
+  "settings-schema": "org.gnome.shell.extensions.touch-dots"
+}
